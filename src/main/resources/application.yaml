@@ -1,0 +1,75 @@
+server:
+  port: 8089
+
+spring:
+  application:
+    name: leon-time-task
+  data:
+    mongodb:
+      uri: ${MONGODB_URI:mongodb://localhost:27018/leon_time_db}
+
+app:
+  mongo:
+    connect-timeout-ms: 2000
+    socket-timeout-ms: 5000
+  writer:
+    slow-insert-threshold-ms: 500
+    adaptive-buffer-threshold-ms: 2000
+    queue-capacity: 500000
+    pending-file-path: ${PENDING_FILE_PATH:/data/pending/times-buffer-pending.json}
+
+resilience4j:
+  circuitbreaker:
+    instances:
+      dbWriter:
+        registerHealthIndicator: true
+        slidingWindowType: COUNT_BASED
+        slidingWindowSize: 10                               # за последние 10 операций
+        minimumNumberOfCalls: 5
+        failureRateThreshold: 50                            # если >= 50% неудач -> OPEN
+        waitDurationInOpenState: 5s                         # через 5 секунд -> HALF-OPEN
+        permittedNumberOfCallsInHalfOpenState: 3            # 3 тестовых запроса
+        automaticTransitionFromOpenToHalfOpenEnabled: true
+        recordExceptions:
+          - com.mongodb.MongoException
+          - com.mongodb.MongoTimeoutException
+          - com.mongodb.MongoSocketException
+          - java.net.SocketTimeoutException
+          - org.springframework.dao.DataAccessException
+  retry:
+    instances:
+      dbWriter:
+        maxAttempts: 3                       # 1 оригинал + 2 повтора
+        waitDuration: 1s                     # пауза между попытками
+        enableExponentialBackoff: true
+        exponentialBackoffMultiplier: 1.5
+        retryExceptions:
+          - com.mongodb.MongoException
+          - com.mongodb.MongoTimeoutException
+          - com.mongodb.MongoSocketException
+          - java.net.SocketTimeoutException
+
+mongock:
+  migration-scan-package: ru.neustupov.leontesttask.changelog
+  enabled: true
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,metrics,prometheus
+  endpoint:
+    health:
+      show-details: when-authorized
+  health:
+    circuitbreakers:
+      enabled: true
+  prometheus:
+    metrics:
+      export:
+        enabled: true
+
+logging:
+  level:
+    ru.neustupov.leontimetask: INFO
+    io.mongock: WARN

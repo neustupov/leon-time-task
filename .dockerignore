@@ -1,0 +1,11 @@
+target/
+.git/
+.gitignore
+.mvn/
+mvnw
+mvnw.cmd
+*.md
+docker-compose.yml
+Dockerfile
+.dockerignore
+times-buffer-pending.json
