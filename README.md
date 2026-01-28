@@ -95,12 +95,15 @@ docker-compose down
    ```bash
    http://localhost:3000
    ```
+
+   Желательно подождать 20-30 секунд пока подгрузится ui.
+
    Логин:  admin
 
    Пароль: admin 
 
 
-3. **Остановить MongoDB:**
+2. **Остановить MongoDB:**
    ```bash
    docker stop leon-time-task-mongodb
    ```
